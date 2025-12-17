@@ -1,0 +1,157 @@
+import pandas as pd
+
+# Create a simple sample DataFrame for testing
+sample_data = pd.DataFrame({
+    "Group": ["A", "A", "B", "B", "A", "B","A","B", "B", "B","A","A", "A"],
+    "Total_Amount_Spent": [120.5, 75.0, 200.0, 150.25, 95.75, 180.0, 50.0,45.0, 75.0, 99.5,210.0, 30.75, 45.5]
+})
+
+# Save to CSV for use in the notebook
+sample_data.to_csv("marketing_campaign.csv", index=False)
+
+# Read the CSV file into a DataFrame
+news_df = pd.read_csv("news.csv")
+
+# Load the marketing campaign dataset
+df = pd.read_csv("marketing_campaign.csv")
+
+# Split into group A and group B
+data_a = df[df["Group"] == "A"].copy()
+data_b = df[df["Group"] == "B"].copy()
+df["AOV"]= df.groupby("Group")["Total_Amount_Spent"].transform("mean")
+
+# Display the sizes of each group
+print(f"Group A rows: {len(data_a)}")
+print(f"Group B rows: {len(data_b)}")
+
+
+
+
+---DISTRIBUTION FITTING---
+
+
+
+
+# Importing mathematical and statistical libraries
+import numpy as np
+from scipy import stats
+import matplotlib.pyplot as plt
+
+# Selecting the column
+column=data_a["Total_Amount_Spent"]
+
+# Calculating the theoretical distributions based on the data
+x_values = np.linspace(min(column), max(column), 100)  # Creating a range of values for the x-axis
+distributions = {  # Dictionary with calculated theoretical distributions
+    "Normal": stats.norm.pdf(x_values, *stats.norm.fit(column)),
+    "Exponential": stats.expon.pdf(x_values, *stats.expon.fit(column)),
+    "Uniform": stats.uniform.pdf(x_values, loc=min(column), scale=max(column)-min(column))
+}
+
+# Specifying the distribution to use
+distribution_name = "Uniform"
+distribution = distributions[distribution_name]
+
+# Plotting
+fig, axes = plt.subplots(1, 1, figsize=(16, 5))  # Creating a single plot
+axes.hist(column, bins=70, alpha=0.5, label=column.name, density=True, color="blue")  # Histogram of the data
+axes.plot(x_values, distribution, label="Theoretical Distribution", color="red")  # Theoretical distribution line
+axes.set_title(f"{distribution_name} Distribution")
+axes.set_xlabel(column.name)
+axes.set_ylabel("Density")
+axes.legend()  # Displaying legend
+plt.show()
+
+
+
+
+---A/B Testing, Group Filtering, DESCRIPTIVE STATISTICS---
+
+
+
+
+# Importing the pandas library using 'pd' as an alias
+import pandas as pd
+
+# Reading the CSV file into a DataFrame
+data = pd.read_csv("data.csv")
+
+# Displaying the first rows of the DataFrame
+display(data)
+
+#Group filtering
+data_a = data[data["Group"] == "A"]
+display(data_a)
+
+# Displaying descriptive statistics
+display(data_a.describe())
+display(data_b.describe())
+
+
+
+---Histogram Visualization---
+
+# Importing the matplotlib.pyplot library as plt
+import matplotlib.pyplot as plt
+
+# Selecting a column to visualize
+column = data_a["Total_Amount_Spent"]
+
+# Creating a single plot (1x1) of a specific size
+fig, axes = plt.subplots(1, 1, figsize=(16, 5))
+
+# Initializing the plot title
+axes.set_title(f"{column.name} Distribution")
+
+# Generating the histogram of a column with 30 bins
+axes.hist(column, bins=50)
+
+# Labeling the x-axis and y-axis
+axes.set_xlabel(column.name)
+axes.set_ylabel("Density")
+
+# Rendering and displaying the plot
+plt.show()
+
+---Outlier Detection and Removal---
+
+
+# Creating a function to detect outliers
+def detect_outliers(column):
+    # Normalizing the data
+    transformed_data, _ = stats.boxcox(column + 1)
+
+    # Calculating IQR
+    Q1 = np.percentile(transformed_data, 25)
+    Q3 = np.percentile(transformed_data, 75)
+    IQR = Q3 - Q1
+
+    # Calculating boundaries
+    lower_bound = Q1 - 1.5 * IQR
+    upper_bound = Q3 + 1.5 * IQR
+    
+    # Detecting outliers
+    outlier_indices = column.index[
+        (transformed_data < lower_bound) | (transformed_data > upper_bound)
+    ]
+
+    return outlier_indices
+
+# Extracting outlier indices
+data_a_spent_outliers=detect_outliers(data_a["Total_Amount_Spent"])
+data_a_aov_outliers=detect_outliers(df[0,"AOV"])
+data_b_spent_outliers=detect_outliers(data_b["Total_Amount_Spent"])
+data_b_aov_outliers=detect_outliers(df[1,"AOV"])
+outlier_indices = [data_a_spent_outliers, data_a_aov_outliers, data_b_spent_outliers,data_b_aov_outliers]
+
+# Printing outlier quantity
+print(f"Number of outliers: {outlier_indices.size}")
+
+# Filtering group A data
+data_a_filtered = data_a.drop(data_a_spent_outliers)
+data_b_filtered = data_b.drop(data_b_spent_outliers)
+data_a_filtered = data_a_filtered.drop(data_a_aov_outliers, errors="ignore")
+data_b_filtered = data_b_filtered.drop(data_b_aov_outliers, errors="ignore")
+
+# Displaying filtered data
+display(data_a_filtered)
